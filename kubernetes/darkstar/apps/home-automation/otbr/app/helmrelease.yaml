@@ -53,12 +53,16 @@ spec:
               - -c
             args:
               - |
+                # The image only links /usr/sbin/ot-ctl during s6 startup, which this container skips
+                otctl=/opt/otbr-stable/sbin/ot-ctl
+                [ -x "$otctl" ] || { echo "$otctl missing"; exit 1; }
                 sleep 180
+                echo "watching OTBR role, currently $($otctl state | head -n 1 | tr -d '\r')"
                 while true; do
-                  state=$(ot-ctl state 2>/dev/null | head -n 1 | tr -d '\r')
+                  state=$($otctl state 2>&1 | head -n 1 | tr -d '\r')
                   if [ "$state" = "router" ]; then
-                    echo "OTBR is router under leader $(ot-ctl leaderdata | sed -n 's/^Leader Router ID: //p' | tr -d '\r'), taking leader"
-                    ot-ctl state leader
+                    echo "OTBR is router under leader $($otctl leaderdata | sed -n 's/^Leader Router ID: //p' | tr -d '\r'), taking leader"
+                    $otctl state leader
                   fi
                   sleep 600
                 done
