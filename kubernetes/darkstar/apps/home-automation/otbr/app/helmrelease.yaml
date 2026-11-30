@@ -17,7 +17,7 @@ spec:
           reloader.stakater.com/auto: "true"
         containers:
           app:
-            image:
+            image: &image
               repository: ghcr.io/wittdennis/homeassistant-otbr
               tag: 4.2.7@sha256:df1ba94bd5c0ee3acfd7a288e705a4c3e14c840e94aac5f277b8a19dd9158ed5
             env:
@@ -44,6 +44,35 @@ spec:
                 memory: 512M
             securityContext:
               privileged: true
+          # After a restart the OTBR rejoins as a router and a plug keeps the
+          # leader role; take it back (leaderweight 65 beats the plugs' 64)
+          leader:
+            image: *image
+            command:
+              - /bin/sh
+              - -c
+            args:
+              - |
+                sleep 180
+                while true; do
+                  state=$(ot-ctl state 2>/dev/null | head -n 1 | tr -d '\r')
+                  if [ "$state" = "router" ]; then
+                    echo "OTBR is router under leader $(ot-ctl leaderdata | sed -n 's/^Leader Router ID: //p' | tr -d '\r'), taking leader"
+                    ot-ctl state leader
+                  fi
+                  sleep 600
+                done
+            probes:
+              liveness:
+                enabled: false
+              readiness:
+                enabled: false
+            resources:
+              requests:
+                cpu: 5m
+                memory: 16M
+              limits:
+                memory: 64M
         pod:
           nodeSelector:
             feature.node.kubernetes.io/usb-zigbee: "true"
