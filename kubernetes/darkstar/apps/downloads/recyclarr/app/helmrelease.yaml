@@ -5,66 +5,42 @@ kind: HelmRelease
 metadata:
   name: recyclarr
 spec:
-  interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: app-template
-    namespace: flux-system
+    spec:
+      url: oci://ghcr.io/recyclarr/charts-dev/recyclarr
+      ref:
+        tag: 0.0.0-master
+  interval: 1h
   values:
-    controllers:
-      recyclarr:
-        type: cronjob
-        cronjob:
-          schedule: "@daily"
-          backoffLimit: 0
-          concurrencyPolicy: Forbid
-          failedJobsHistory: 1
-          successfulJobsHistory: 0
-        pod:
-          securityContext:
-            runAsNonRoot: true
-            runAsUser: 2000
-            runAsGroup: 2000
-            fsGroup: 2000
-            fsGroupChangePolicy: OnRootMismatch
-        containers:
-          app:
-            image:
-              repository: ghcr.io/recyclarr/recyclarr
-              tag: 8.8.1@sha256:3e9c41b9ec29bbf65fe846864058730d321a21f7695d8c0d9437b73e34d50ad9
-            args:
-              - sync
-            env:
-              RECYCLARR_DATA_DIR: /tmp
-              TZ: Europe/London
-            envFrom:
-              - secretRef:
-                  name: recyclarr-secret
-            resources:
-              requests:
-                cpu: 5m
-                memory: 50M
-              limits:
-                memory: 128M
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities:
-                drop:
-                  - ALL
+    image:
+      repository: ghcr.io/recyclarr/recyclarr
+      tag: 9.0.0@sha256:4973d11b18b5ef09fb226f4161eecb16434ff7e6b43c56d50fceb52fb22c66c7
+    controller:
+      kind: StatefulSet
+    apiKey:
+      existingSecret: recyclarr-secret
+      existingSecretKey: RECYCLARR_API_KEY
+    configs:
+      existingConfigMap: recyclarr-configmap
+    envFrom:
+      - secretRef:
+          name: recyclarr-secret
     persistence:
-      config:
-        existingClaim: "${VOLSYNC_CLAIM}"
-        advancedMounts:
-          recyclarr:
-            app:
-              - path: /config
-      tmp:
-        type: emptyDir
-      config-file:
-        type: configMap
-        name: recyclarr-configmap
-        globalMounts:
-          - path: /config/recyclarr.yml
-            subPath: recyclarr.yml
-            readOnly: true
+      state:
+        storageClass: topolvm-thin-provisioner
+        dataSourceRef:
+          apiGroup: volsync.backube
+          kind: ReplicationDestination
+          name: recyclarr
+    deploymentAnnotations:
+      secret.reloader.stakater.com/auto: "true"
+    grafanaDashboard:
+      enabled: true
+    serviceMonitor:
+      enabled: true
+    resources:
+      requests:
+        cpu: 10m
+      limits:
+        memory: 512Mi
