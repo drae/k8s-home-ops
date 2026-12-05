@@ -26,8 +26,6 @@ spec:
     envFrom:
       - secretRef:
           name: recyclarr-secret
-    grafanaDashboard:
-      enabled: true
     persistence:
      state:
         existingClaim: "${VOLSYNC_CLAIM}"
