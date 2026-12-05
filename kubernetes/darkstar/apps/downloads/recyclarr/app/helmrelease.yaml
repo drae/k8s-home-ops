@@ -8,39 +8,41 @@ spec:
   chart:
     kind: OCIRepository
     spec:
-      url: oci://ghcr.io/recyclarr/charts-dev/recyclarr
+      url: oci://ghcr.io/recyclarr/charts/recyclarr
       ref:
-        tag: 0.0.0-master
+        tag: 9.0.0
   interval: 1h
   values:
     image:
       repository: ghcr.io/recyclarr/recyclarr
       tag: 9.0.0@sha256:4973d11b18b5ef09fb226f4161eecb16434ff7e6b43c56d50fceb52fb22c66c7
-    controller:
-      kind: StatefulSet
     apiKey:
       existingSecret: recyclarr-secret
       existingSecretKey: RECYCLARR_API_KEY
     configs:
       existingConfigMap: recyclarr-configmap
+    deploymentAnnotations:
+      secret.reloader.stakater.com/auto: "true"
     envFrom:
       - secretRef:
           name: recyclarr-secret
-    persistence:
-      state:
-        storageClass: topolvm-thin-provisioner
-        dataSourceRef:
-          apiGroup: volsync.backube
-          kind: ReplicationDestination
-          name: recyclarr
-    deploymentAnnotations:
-      secret.reloader.stakater.com/auto: "true"
     grafanaDashboard:
       enabled: true
-    serviceMonitor:
-      enabled: true
+    persistence:
+     state:
+        existingClaim: "${VOLSYNC_CLAIM}"
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 2000
+      runAsGroup: 2000
+      fsGroup: 2000
+      fsGroupChangePolicy: OnRootMismatch
+      seccompProfile:
+        type: RuntimeDefault
     resources:
       requests:
         cpu: 10m
       limits:
         memory: 512Mi
+    serviceMonitor:
+      enabled: true
