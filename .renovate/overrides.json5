@@ -12,6 +12,13 @@
       enabled: false,
     },
     {
+      description: "Helmfile charts on mirror.gcr.io: the presets' registryAlias turns packageName into docker.io/…, and their helmfile overrideDepName copies it, so the file no longer matches. Restore the mirror name",
+      matchManagers: ["helmfile"],
+      matchDatasources: ["docker"],
+      matchPackageNames: ["docker.io/envoyproxy/gateway-helm"],
+      overrideDepName: "{{{replace '^docker\\.io/' 'mirror.gcr.io/' packageName}}}",
+    },
+    {
       description: "Ansible Galaxy commit scope",
       matchDatasources: ["galaxy", "galaxy-collection"],
       semanticCommitScope: "ansible",
