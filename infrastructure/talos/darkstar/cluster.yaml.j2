@@ -130,7 +130,5 @@ kind: SysctlConfig
 params:
   net.ipv6.conf.all.accept_ra: "2"
   net.ipv6.conf.default.accept_ra: "2"
----
-apiVersion: v1alpha1
-kind: FilesystemTrimConfig
-interval: 168h0m0s
+# No FilesystemTrimConfig: a full trim of alpha's worn sda stalls etcd long
+# enough for Talos to stop the control plane. Restore it once sda is replaced.
