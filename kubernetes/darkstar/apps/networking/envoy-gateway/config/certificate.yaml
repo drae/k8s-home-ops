@@ -6,6 +6,10 @@ metadata:
   name: starstreak-net
 spec:
   secretName: "starstreak-net-tls"
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
   issuerRef:
     name: letsencrypt-prod
     kind: ClusterIssuer
