@@ -19,6 +19,8 @@ spec:
     apiKey:
       existingSecret: recyclarr-secret
       existingSecretKey: RECYCLARR_API_KEY
+    auth:
+      disabled: true
     configs:
       existingConfigMap: recyclarr-configmap
     deploymentAnnotations:
@@ -26,8 +28,16 @@ spec:
     envFrom:
       - secretRef:
           name: recyclarr-secret
+    httpRoute:
+      enabled: true
+      hostnames:
+        - recyclarr.starstreak.net
+      parentRefs:
+        - name: envoy-internal
+          namespace: networking
+          sectionName: https
     persistence:
-     state:
+      state:
         existingClaim: "${VOLSYNC_CLAIM}"
     podSecurityContext:
       runAsNonRoot: true
