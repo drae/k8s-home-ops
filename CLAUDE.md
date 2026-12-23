@@ -37,6 +37,16 @@ This repo is public: never commit secrets, private URLs or internal addresses th
 - Avoid letting a chart create a PVC in a release with `cleanupOnFail: true`: a failed upgrade can delete it.
 - A Deployment with a `ReadWriteOnce` volume should use the `Recreate` strategy.
 
+## Investigating problems
+
+- Use `kubectl` and `flux` for current state. For anything about the past (restarts, outages, trends,
+  "what happened"), also use the `grafana` MCP tools. Recreated pods reset their restart counts and lose
+  their logs, so `kubectl` alone misses them.
+- Metrics: `query_prometheus`, datasource `prometheus`.
+- Logs: `query_loki_logs`, datasource `victorialogs`. It takes LogsQL, not LogQL, for example
+  `k_namespace_name:"observability" k_pod_name:~"^grafana" error`.
+- The Grafana MCP is read-only. Change dashboards and alerts through Git.
+
 ## Checks
 
 - CI runs `flate test all` on pull requests. Run it locally before proposing a change under `kubernetes/`:
