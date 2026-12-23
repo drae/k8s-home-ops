@@ -26,6 +26,8 @@ spec:
   values:
     admin:
       existingSecret: grafana-secret
+    deploymentStrategy:
+      type: Recreate # ReadWriteOnce volume
     env:
       GF_ANALYTICS_CHECK_FOR_UPDATES: false
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: false
@@ -196,7 +198,8 @@ spec:
             jsonData:
               implementation: prometheus
     persistence:
-      enabled: false
+      enabled: true
+      existingClaim: grafana-data
     plugins:
       - grafana-singlestat-panel
       - natel-discrete-panel
