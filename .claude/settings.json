@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "ask": [
+      "Bash(talosctl reset *)",
+      "Bash(* talosctl reset *)",
+      "Bash(talosctl upgrade *)",
+      "Bash(* talosctl upgrade *)",
+      "mcp__ha-mcp__ha_manage_hacs",
+      "mcp__ha-mcp-ettanet__ha_manage_hacs"
+    ]
+  }
+}
