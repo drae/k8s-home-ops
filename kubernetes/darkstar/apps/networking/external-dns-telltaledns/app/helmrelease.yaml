@@ -16,6 +16,13 @@ spec:
         namespace: flux-system
       interval: 1h
   values:
+    extraVolumes:
+      - name: ca
+        secret:
+          secretName: telltaledns-secret
+          items:
+            - key: ca.crt
+              path: ca.crt
     fullnameOverride: external-dns-telltaledns
     podAnnotations:
       secret.reloader.stakater.com/reload: telltaledns-secret
@@ -51,6 +58,13 @@ spec:
               secretKeyRef:
                 name: telltaledns-secret
                 key: TELLTALE_TOKEN
+          # TelltaleDNS has a self-signed certificate
+          - name: TELLTALE_CA_FILE
+            value: /etc/telltale/ca.crt
+        extraVolumeMounts:
+          - name: ca
+            mountPath: /etc/telltale
+            readOnly: true
         resources:
           requests:
             cpu: 5m
