@@ -32,7 +32,7 @@ spec:
       webhook:
         image:
           repository: ghcr.io/drae/external-dns-telltaledns-webhook
-          tag: v0.1.0@sha256:6cb6debfcf05b336986ff21823aec953d98df06593f49b4cf3ccf083d5756764
+          tag: v0.2.0@sha256:b13c2f7ba5f6b51e98bdd49c3ae884fdfc46ad7a8a991e0c4705498b6fb82410
         livenessProbe:
           httpGet:
             path: /healthz
