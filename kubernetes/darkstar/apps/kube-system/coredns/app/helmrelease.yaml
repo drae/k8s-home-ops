@@ -54,6 +54,15 @@ spec:
               serve_stale
               servfail 0
           - name: errors
+          # Pods try <name>.lan.starstreak.net before the real name. The router sometimes answers that
+          # with an empty NOERROR, which gets cached and breaks external lookups. Answer NXDOMAIN here
+          # for anything with more than one label before the LAN domain.
+          - name: template
+            parameters: ANY ANY lan.starstreak.net
+            configBlock: |-
+              match "\.[^.]+\.lan\.starstreak\.net\.$"
+              rcode NXDOMAIN
+              fallthrough
           - name: forward
             parameters: . /etc/resolv.conf
           - name: health
