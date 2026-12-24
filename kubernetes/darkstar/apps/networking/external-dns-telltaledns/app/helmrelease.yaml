@@ -1,0 +1,70 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: external-dns-telltaledns
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: external-dns
+      version: 1.24.0
+      sourceRef:
+        kind: HelmRepository
+        name: kubernetes-sigs-external-dns-charts
+        namespace: flux-system
+      interval: 1h
+  values:
+    fullnameOverride: external-dns-telltaledns
+    podAnnotations:
+      secret.reloader.stakater.com/reload: telltaledns-secret
+    policy: sync
+    provider:
+      name: webhook
+      webhook:
+        image:
+          repository: ghcr.io/drae/external-dns-telltaledns-webhook
+          tag: v0.1.0@sha256:6cb6debfcf05b336986ff21823aec953d98df06593f49b4cf3ccf083d5756764
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http-webhook
+          initialDelaySeconds: 10
+          timeoutSeconds: 5
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: http-webhook
+          initialDelaySeconds: 10
+          timeoutSeconds: 5
+        env:
+          - name: DOMAIN_FILTER
+            value: starstreak.net
+          - name: TELLTALE_URL
+            valueFrom:
+              secretKeyRef:
+                name: telltaledns-secret
+                key: TELLTALE_URL
+          - name: TELLTALE_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: telltaledns-secret
+                key: TELLTALE_TOKEN
+        resources:
+          requests:
+            cpu: 5m
+            memory: 32Mi
+          limits:
+            memory: 64Mi
+    registry: txt
+    serviceMonitor:
+      enabled: true
+    sources:
+      - gateway-tlsroute
+      - gateway-httproute
+      - service
+    triggerLoopOnEvent: true
+    txtOwnerId: default
+    # The record type is a label of its own so that ownership records stay inside the domain filter
+    txtPrefix: k8s.%{record_type}.

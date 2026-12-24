@@ -8,5 +8,7 @@ resources:
   - ./cloudflared/ks.yaml
   - ./envoy-gateway/ks.yaml
   - ./external-dns/ks.yaml
+  # Needs a TelltaleDNS server and the TELLTALEDNS secret in Infisical
+  # - ./external-dns-telltaledns/ks.yaml
 components:
   - ../../components/alerts
