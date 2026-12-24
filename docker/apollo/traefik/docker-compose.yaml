@@ -33,19 +33,50 @@ services:
     restart: unless-stopped
     environment:
       - TZ=Europe/London
+      - DNSWEAVER_INSTANCE_ID=apollo # hosts without their own ID delete each other's names
       - DNSWEAVER_SOURCES=traefik
-      - DNSWEAVER_INSTANCES=adguard
-      - DNSWEAVER_ADGUARD_TYPE=adguard
-      - DNSWEAVER_ADGUARD_URL=http://10.1.10.1:8053
-      - DNSWEAVER_ADGUARD_USERNAME=${ADGUARD_USER}
-      - DNSWEAVER_ADGUARD_PASSWORD=${ADGUARD_PASSWORD}
-      - DNSWEAVER_ADGUARD_MODE=managed # only touches rewrites pointing at TARGET
-      - DNSWEAVER_ADGUARD_ZONE=starstreak.net
-      - DNSWEAVER_ADGUARD_RECORD_TYPE=A
-      - DNSWEAVER_ADGUARD_TARGET=10.1.10.10
-      - DNSWEAVER_ADGUARD_DOMAINS=*.starstreak.net
+      - DNSWEAVER_INSTANCES=telltaledns
+      - DNSWEAVER_TELLTALEDNS_TYPE=webhook
+      - DNSWEAVER_TELLTALEDNS_URL=http://telltaledns-webhook:8888
+      - DNSWEAVER_TELLTALEDNS_RECORD_TYPE=A
+      - DNSWEAVER_TELLTALEDNS_TARGET=10.1.10.10
+      - DNSWEAVER_TELLTALEDNS_DOMAINS=*.starstreak.net
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  telltaledns-webhook: # no published port: it has no authentication
+    image: ghcr.io/drae/external-dns-telltaledns-webhook:v0.2.0@sha256:b13c2f7ba5f6b51e98bdd49c3ae884fdfc46ad7a8a991e0c4705498b6fb82410
+    container_name: telltaledns-webhook
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    environment:
+      - TZ=Europe/London
+      - MODE=dnsweaver
+      - DNSWEAVER_TARGETS=10.1.10.10 # the only address it may point names at
+      - DOMAIN_FILTER=starstreak.net
+      - WEBHOOK_ADDR=:8888
+      - TELLTALE_URL=https://10.1.10.1:8054
+      - TELLTALE_TOKEN=${TELLTALE_TOKEN}
+      - TELLTALE_CA_FILE=/ca.crt
+    configs:
+      - source: telltaledns-ca
+        target: /ca.crt
+
+configs:
+  telltaledns-ca:
+    content: |
+      -----BEGIN CERTIFICATE-----
+      MIIBpTCCAUygAwIBAgIUeZxXEWi4r3YXizFx4AsRY4XUzCEwCgYIKoZIzj0EAwIw
+      FjEUMBIGA1UEAwwLVGVsbHRhbGVETlMwHhcNMjYxMjI0MTc0OTQxWhcNMzYxMjIx
+      MTc0OTQxWjAWMRQwEgYDVQQDDAtUZWxsdGFsZUROUzBZMBMGByqGSM49AgEGCCqG
+      SM49AwEHA0IABF8GjYCjwL7f4bdsDcfQed1B16LENWQRvVkWADxwW50aEXGGjvO5
+      xMYtxC4rX+2ZXYR8M13CwOlOu1qJbWhhBJmjeDB2MB0GA1UdDgQWBBQAkHRi9esI
+      DxqNYQuy2WF1Ki5vGTAfBgNVHSMEGDAWgBQAkHRi9esIDxqNYQuy2WF1Ki5vGTAm
+      BgNVHREEHzAdhwQKAQoBghVndy5sYW4uc3RhcnN0cmVhay5uZXQwDAYDVR0TAQH/
+      BAIwADAKBggqhkjOPQQDAgNHADBEAiACpM+g9JmEfSs5QRB0MtmDI/CBCvqJbm3y
+      qEweUK2RmwIgM4NRWtUfYqmUZQn7jTJVX6RGr+V2tjwVItE99xDeIY8=
+      -----END CERTIFICATE-----
 
 volumes:
   data: {}
