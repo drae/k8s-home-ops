@@ -15,8 +15,8 @@ tasks:
         task: _render-machineconfig
         vars:
           # e.g. "controlplane/alpha.yaml.j2" -> role=controlplane, node=alpha
-          role: '{{ .ITEM | splitList "/" | first }}'
-          node: '{{ .ITEM | splitList "/" | last | trimSuffix ".yaml.j2" }}'
+          role: "{{ .ITEM | splitList `/` | first }}"
+          node: "{{ .ITEM | splitList `/` | last | trimSuffix `.yaml.j2` }}"
     preconditions:
       - which infisical minijinja-cli talosctl yq jq curl
       - test -f {{.INFRASTRUCTURE_DIR}}/talos/darkstar/version.yaml
@@ -180,4 +180,4 @@ tasks:
         - hostname
         - filename
     vars:
-      MODE: '{{.MODE | default "auto"}}'
+      MODE: "{{.MODE | default `auto`}}"
