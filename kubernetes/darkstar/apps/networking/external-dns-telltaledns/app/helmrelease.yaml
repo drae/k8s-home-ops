@@ -18,13 +18,11 @@ spec:
   values:
     extraVolumes:
       - name: ca
-        secret:
-          secretName: telltaledns-secret
-          items:
-            - key: ca.crt
-              path: ca.crt
+        configMap:
+          name: telltaledns-ca
     fullnameOverride: external-dns-telltaledns
     podAnnotations:
+      configmap.reloader.stakater.com/reload: telltaledns-ca
       secret.reloader.stakater.com/reload: telltaledns-secret
     policy: sync
     provider:
