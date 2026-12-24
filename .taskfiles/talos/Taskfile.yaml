@@ -112,6 +112,10 @@ tasks:
           filename: "{{.ITEM}}"
           hostname: |-
             {{ trimPrefix (printf "%s-" "darkstar") .ITEM | trimSuffix ".yaml" }}
+          # Not inherited when set by a calling task, so pass them on
+          INSECURE: "{{.INSECURE}}"
+          DRY_RUN: "{{.DRY_RUN}}"
+          MODE: "{{.MODE}}"
     preconditions:
       - talosctl config get-contexts | grep darkstar
       - test -d {{.INFRASTRUCTURE_DIR}}/talos/darkstar/clusterconfig
