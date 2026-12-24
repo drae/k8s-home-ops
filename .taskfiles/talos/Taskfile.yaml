@@ -64,10 +64,40 @@ tasks:
       - |
         HOSTNAME=$(yq ea 'select(.kind == "HostnameConfig") | .hostname' {{.TMP_MERGED}})
         mv {{.TMP_MERGED}} {{.TALOS_DIR}}/clusterconfig/darkstar-${HOSTNAME}.yaml
+        echo "Wrote {{.TALOS_DIR}}/clusterconfig/darkstar-${HOSTNAME}.yaml"
       - rm -f {{.TMP_CLUSTER}} {{.TMP_ROLE}} {{.TMP_NODE}}
     preconditions:
       - test -f {{.INFRASTRUCTURE_DIR}}/talos/darkstar/{{.role}}.yaml.j2
       - test -f {{.INFRASTRUCTURE_DIR}}/talos/darkstar/nodes/{{.role}}/{{.node}}.yaml.j2
+
+  talosconfig:
+    desc: Generate an admin talosconfig from the rendered clusterconfig (run genconfig first)
+    silent: true
+    vars:
+      CLUSTERCONFIG_DIR: "{{.INFRASTRUCTURE_DIR}}/talos/darkstar/clusterconfig"
+    cmds:
+      # Every node is a control plane, so each one is both an endpoint and a node.
+      # The secrets bundle only ever exists in a private temp dir.
+      - |
+        set -eu
+        TMP=$(mktemp -d)
+        trap 'rm -rf "$TMP"' EXIT
+        FILES=$(find {{.CLUSTERCONFIG_DIR}} -type f -name 'darkstar-*.yaml' | sort)
+        SOURCE=$(echo "$FILES" | head -n 1)
+        NODES=$(echo "$FILES" | sed -E 's|.*/darkstar-(.*)\.yaml$|\1|')
+        CLUSTER_ENDPOINT=$(yq 'select(.cluster.controlPlane.endpoint) | .cluster.controlPlane.endpoint' "$SOURCE")
+        talosctl gen secrets --from-controlplane-config "$SOURCE" -o "$TMP/secrets.yaml"
+        talosctl gen config darkstar "$CLUSTER_ENDPOINT" --with-secrets "$TMP/secrets.yaml" -t talosconfig -o "$TMP/talosconfig"
+        talosctl --talosconfig "$TMP/talosconfig" config endpoint $NODES
+        talosctl --talosconfig "$TMP/talosconfig" config node $NODES
+        chmod 600 "$TMP/talosconfig"
+        mv -f "$TMP/talosconfig" "$TALOSCONFIG"
+        echo "Wrote $TALOSCONFIG"
+    preconditions:
+      - which talosctl yq
+      - test -n "${TALOSCONFIG}"
+      - sh: ls {{.CLUSTERCONFIG_DIR}}/darkstar-*.yaml
+        msg: No rendered clusterconfig found, run `task talos:genconfig` first
 
   applyconfig:
     desc: Apply clusterconfig for a Talos cluster

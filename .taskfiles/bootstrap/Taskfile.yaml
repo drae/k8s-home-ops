@@ -16,18 +16,25 @@ tasks:
   talos:
     desc: Bootstrap Talos
     prompt: Bootstrap Talos on the cluster... continue?
-    vars:
-      TALOS_CONTROLLER:
-        sh: talosctl config info --output json | jq --raw-output '.endpoints[]' | shuf -n 1
     preconditions:
-      - which infisical talosctl
-      - test -f "${TALOSCONFIG}"
-      - talosctl config info
+      - which infisical talosctl jq
+      - test -n "${TALOSCONFIG}"
     cmds:
       - task: :talos:genconfig
+      - task: :talos:talosconfig
       - task: :talos:applyconfig
         vars:
           INSECURE: "true"
+      - task: _talos-cluster
+
+  _talos-cluster:
+    internal: true
+    desc: Bootstrap etcd and fetch the kubeconfig
+    # Separate task so the controller is looked up after the talosconfig is generated
+    vars:
+      TALOS_CONTROLLER:
+        sh: talosctl config info --output json | jq --raw-output '.endpoints[]' | shuf -n 1
+    cmds:
       # Wait for bootstrap to complete
       - until op=$(talosctl -n {{.TALOS_CONTROLLER}} bootstrap 2>&1 || true) && [[ "$op" == *"AlreadyExists"* ]]; do sleep 5; done
       # Get the kubeconfig
