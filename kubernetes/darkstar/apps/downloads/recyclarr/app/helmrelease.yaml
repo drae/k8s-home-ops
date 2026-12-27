@@ -1,21 +1,29 @@
 ---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/source.toolkit.fluxcd.io/ocirepository_v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: recyclarr
+spec:
+  interval: 1h
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    tag: 9.3.0
+  url: oci://ghcr.io/recyclarr/charts/recyclarr
+---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: recyclarr
 spec:
-  chart:
-    kind: OCIRepository
-    spec:
-      url: oci://ghcr.io/recyclarr/charts/recyclarr
-      ref:
-        tag: 9.2.0
   interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: recyclarr
   values:
-    image:
-      repository: ghcr.io/recyclarr/recyclarr
-      tag: 9.2.0@sha256:943f593c32a28ef808a29e376adee475ec3fd17bfa85289285e3c5c18a4a1d9b
     apiKey:
       existingSecret: recyclarr-secret
       existingSecretKey: RECYCLARR_API_KEY
