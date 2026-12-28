@@ -6,6 +6,8 @@
         log file = /var/log/samba/%m
         log level = 1
         server role = standalone server
+# Files also arrive over NFS, which doesn't break leases, so clients would show stale listings
+        smb3 directory leases = no
 {% for share in samba_shares %}
 
 [{{ share.name }}]
